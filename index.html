@@ -4728,6 +4728,8 @@ const G={subj:ls.get('g-subj','rk'), mode:ls.get('g-mode','drill'), unit:'all', 
 if(!SUBJ.some(([k])=>k===G.subj)) G.subj='rk';
 const D=()=>GDATA[G.subj];
 
+// 地理の計算・資料の形式を、定期テスト（地理）でも、その内容の単元を選んでいるときに出す
+const geoOk=(sj,tgU)=>G.subj===sj||(G.subj==='tg'&&tgU.some(u=>um(u)));
 const um=u=>{ if(G.mode==='print'&&D()) return pSelLoad().has(u); return G.unit==='all'||u===G.unit||(G.unit.startsWith('ch:')&&D().chOf&&D().chOf[u]===G.unit.slice(3)); };
 function facts(all){ const d=D(); const L=d.facts.filter(f=>(all||!DEL.has(f.id))&&um(f.u)&&G.ranks.includes(f.r));
   // x:1 は単元別の練習用に別単元と同じ答えで置いた問題。元の問題も範囲に入るとき（全範囲・章など）は出さない
@@ -4821,7 +4823,7 @@ const CITY=[['東京','東経135度',135],['ロンドン','経度0度',0],['パ�
 const fmtT=(d,h)=>`${d.getMonth()+1}月${d.getDate()}日${h<12?'午前':'午後'}${h%12}時`;
 function at(base,addH){ const d=new Date(base.getTime()+addH*3600e3); return {d,h:d.getHours(),s:`${d.getMonth()+1}月${d.getDate()}日${d.getHours()<12?'午前':'午後'}${d.getHours()%12}時`}; }
 function mkJisa(){
-  if(G.subj!=='wg') return null;
+  if(!geoOk('wg',['g3','g4'])) return null;
   const tk=CITY[0]; const others=CITY.slice(1); const c=rand(others); const diff=(tk[2]-c[2])/15;
   const kind=Math.random();
   const note=`<p class="gnote">（注）時刻は標準時で考え、サマータイムは考えないものとする。${c[0]}の標準時子午線は${c[1]}、東京は東経135度。</p>`;
@@ -4860,7 +4862,7 @@ function mkJisa(){
 }
 // 地形図の縮尺の計算（日本地理）
 function mkScale(){
-  if(G.subj!=='jg') return null;
+  if(!geoOk('jg',['g54','g103'])) return null;
   const sc=rand([[25000,'2万5千分の1'],[50000,'5万分の1']]); const cm=rand([1,2,3,4,5,6,8,10]);
   const m=cm*sc[0]/100; const show=v=>v>=1000&&v%100===0?`${v/1000}km`:`${v}m`;
   if(Math.random()<0.6){
@@ -4911,7 +4913,7 @@ function mkFx(){
 }
 // 人口密度の計算（日本地理）
 function mkDensity(){
-  if(G.subj!=='jg') return null;
+  if(!geoOk('jg',['g58','g59','g69'])) return null;
   const area=rand([500,800,1000,2000,2500,4000,5000]); const dens=rand([50,80,100,120,150,200,250,300,400,500,600]);
   const pop=area*dens; if(pop%1000) return mkDensity();
   const opts=shuffle([...new Set([dens,dens*10,Math.round(dens/10)||5,dens*2,Math.round(dens/2)])].slice(0,4));
@@ -4936,7 +4938,7 @@ function pyramid(type){
   return SVG(W,H+10,b);
 }
 function mkPyramid(){
-  if(G.subj!=='jg') return null;
+  if(!geoOk('jg',['g58','g59','g71'])) return null;
   const keys=['fuji','tsuri','tsubo'];
   if(Math.random()<0.5){
     const k=rand(keys); const opts=shuffle(keys.map(x=>PYR[x].name)).concat(['ひょうたん型']).slice(0,4); // 「ピラミッド型」は富士山型の別名なので選択肢にしない
@@ -5259,7 +5261,7 @@ function bandRows(rows,cats){
 
 // ---- 対蹠点（世界地理） ----
 function mkAnti(){
-  if(G.subj!=='wg') return null;
+  if(!geoOk('wg',['g4'])) return null;
   const lat=ri(1,8)*10, lon=ri(1,17)*10; const ns=rand(['北緯','南緯']), ew=rand(['東経','西経']);
   const ans=`${ns==='北緯'?'南緯':'北緯'}${lat}度、${ew==='東経'?'西経':'東経'}${180-lon}度`;
   const w=[`${ns==='北緯'?'南緯':'北緯'}${lat}度、${ew==='東経'?'西経':'東経'}${lon}度`,`${ns}${lat}度、${ew==='東経'?'西経':'東経'}${180-lon}度`,`${ns==='北緯'?'南緯':'北緯'}${lat}度、${ew}${180-lon}度`];
@@ -5380,7 +5382,7 @@ function topoGen(){
 const DIRS=[['東',0],['北東',45],['北',90],['北西',135],['西',180],['南西',225],['南',270],['南東',315]];
 function dirOf(a,b){ let ang=Math.atan2(-(b.y-a.y),b.x-a.x)*180/Math.PI; if(ang<0) ang+=360; for(const [n,c] of DIRS){ let d=Math.abs(ang-c); d=Math.min(d,360-d); if(d<=12) return n; } return null; }
 function mkTopo(){
-  if(G.subj!=='jg') return null;
+  if(!geoOk('jg',['g54','g103'])) return null;
   for(let t=0;t<12;t++){
     const M=topoGen(); if(!M) continue;
     const C=[]; const {pts,syms,cnt,pk,mtn}=M;
@@ -5418,7 +5420,7 @@ function mkTopo(){
   return null;
 }
 function mkTopoArea(){
-  if(G.subj!=='jg') return null;
+  if(!geoOk('jg',['g54','g103'])) return null;
   const a=rand([1,1.5,2,2.5,3]), b=rand([1,2,3,4]); const km=a*b*0.0625;
   const f=v=>nf(v,v<0.1?4:v<1?3:2).replace(/0+$/,'').replace(/\.$/,'');
   const opts=shuffle([...new Set([km,km*4,km*10,km/4].map(f))]).slice(0,4); const ans=opts.indexOf(f(km)); if(ans<0) return null;
@@ -6631,7 +6633,9 @@ function mkJiki(){
 const FMTS={order:['年代の並び替え',mkOrder],nen:['年表の穴埋め',mkNenpyo],jiki:['年表の時期',mkJiki],cause:['原因と結果',mkCause],combo:['語句の組み合わせ',mkCombo],tf:['文X・Yの正誤',mkTF],wrong:['誤っている文を選ぶ',mkWrong],jisa:['時差の計算',mkJisa],scale:['地形図の縮尺',mkScale],density:['人口密度の計算',mkDensity],dhondt:['ドント式の議席配分',mkDhondt],fx:['円高・円安の計算',mkFx],pyr:['人口ピラミッド',mkPyramid],ds:['需要・供給曲線',mkDS],biz:['景気変動の図',mkBiz],sanken:['三権分立の図',mkSanken],stab:['統計表の読み取り',mkStatTab],trend:['グラフの読み取り',mkTrend],sr:['資料の読み取り（統計・条文・史料・表）',mkSr],hidden:['条件から当てる',mkHidden],topo:['地形図の読み取り',mkTopo],tarea:['地形図の面積',mkTopoArea],anti:['対蹠点',mkAnti],sign:['直接請求の署名数',mkSign]};
 const ONLY={nen:'tk',jiki:'tk',jisa:'wg',scale:'jg',density:'jg',dhondt:'ko',fx:'ko',pyr:'jg',ds:'ko',biz:'ko',order:'tk',cause:'tk',sanken:'ko',topo:'jg',tarea:'jg',anti:'wg',sign:'ko'};
 const KNOW=['order','cause','nen','jiki','combo','tf','wrong'];
-const fmtsFor=()=>Object.keys(FMTS).filter(k=>(!ONLY[k]||ONLY[k]===G.subj||(G.subj==='tc'&&ONLY[k]==='ko'))&&(k!=='stab'||STAB[G.subj])&&(k!=='sr'||GSR[G.subj])&&(k!=='trend'||TREND[G.subj])&&(!isT()||KNOW.includes(k)||k==='sr'||(G.subj==='tc'&&k!=='order'&&k!=='cause')));
+// 定期テスト（地理）でも、地理の計算・資料の形式（時差・縮尺・人口密度・地形図・人口ピラミッドなど）を出す（定期テスト対策ワークでもよく出るため）
+const TG_GEO=['jisa','scale','density','pyr','topo','tarea','anti'];
+const fmtsFor=()=>Object.keys(FMTS).filter(k=>(!ONLY[k]||ONLY[k]===G.subj||(G.subj==='tc'&&ONLY[k]==='ko')||(G.subj==='tg'&&TG_GEO.includes(k)))&&(k!=='stab'||STAB[G.subj])&&(k!=='sr'||GSR[G.subj])&&(k!=='trend'||TREND[G.subj])&&(!isT()||KNOW.includes(k)||k==='sr'||(G.subj==='tc'&&k!=='order'&&k!=='cause')||(G.subj==='tg'&&TG_GEO.includes(k))));
 function mkExam(fmt){
   const list=fmt==='rand'?shuffle(fmtsFor()):fmt==='srand'?shuffle(fmtsFor().filter(k=>!KNOW.includes(k))):[fmt];
   for(const f of list){ for(let t=0;t<3;t++){ const q=FMTS[f][1](); if(q){ q.fname=FMTS[f][0]; return q; } } }
