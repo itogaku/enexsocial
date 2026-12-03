@@ -5262,6 +5262,8 @@ function bandRows(rows,cats){
 
 // ---- 定期テスト（地理）：雨温図と都市・略地図（白地図）・帯グラフ（すべてこの道場で作成した図。統計は模式的な値） ----
 const umAny=L=>L.some(u=>um(u));
+const JG_R={kyu:['kyushu'],chu:['chushikoku'],kin:['kinki'],chb:['chubu'],kan:['kanto'],toh:['tohoku'],hok:['hokkaido']};
+const regUnits=()=>G.subj==='jg'?JG_R:TG_R;
 const TG_R={kyu:['g64','g65','g66','g67','g68'],chu:['g69','g70','g71','g72','g73'],kin:['g74','g75','g76','g77','g78','g79'],chb:['g80','g81','g82','g83','g84','g85'],kan:['g86','g87','g88','g89','g90'],toh:['g91','g92','g93','g94','g95'],hok:['g96','g97','g98','g99','g100','g101']};
 const TG_JALL=['g47','g48','g49','g50','g51','g52','g53','g55','g59','g60','g61','g62','g63'].concat(...Object.values(TG_R));
 // 都道府県の略地図（タイル。位置はおおよそ）：[名前, 列, 行, 地方]
@@ -5279,14 +5281,49 @@ const PREF_F={'北海道':'畑作や酪農がさかんで、広い耕地で大�
  '滋賀':'日本最大の湖である琵琶湖があり、近畿地方の水がめとよばれる。','京都':'かつての都で、伝統的工芸品の西陣織や清水焼が知られる。','大阪':'江戸時代に「天下の台所」とよばれ、阪神工業地帯の中心である。','兵庫':'神戸港があり、明石海峡大橋で淡路島と結ばれている。','奈良':'東大寺など古代の都の文化財が多く、吉野すぎが知られる。','三重':'英虞湾で真珠の養殖が行われ、四日市市に石油化学コンビナートがある。','和歌山':'みかんやうめの栽培がさかんである。',
  '鳥取':'日本海側に鳥取砂丘があり、らっきょうなどの栽培が行われている。','島根':'出雲大社があり、世界遺産の石見銀山遺跡がある。','岡山':'倉敷市の水島地区に石油化学コンビナートがあり、瀬戸大橋で香川県と結ばれている。','広島':'中国・四国地方の地方中枢都市があり、原爆ドームが世界遺産に登録されている。','香川':'降水量が少ないため、ため池が多くつくられてきた。','愛媛':'みかんなどのかんきつ類の栽培がさかんで、今治市はタオルの産地である。','高知':'温暖な気候を生かして、なすやピーマンの促成栽培が行われている。','徳島':'阿波おどりが知られ、すだちの生産がさかんである。',
  '福岡':'九州地方の地方中枢都市があり、北九州工業地域が広がる。','佐賀':'有明海でのりの養殖がさかんである。','長崎':'島や半島が多く、海岸線が長い。','大分':'温泉が多く、地熱発電所が見られる。','熊本':'大きなカルデラをもつ阿蘇山がある。','宮崎':'温暖な気候を生かしたピーマンなどの促成栽培や、畜産がさかんである。','鹿児島':'シラス台地が広がり、活発に噴火する桜島がある。','沖縄':'さんご礁の美しい海が広がり、アメリカ軍の基地が多い。'};
+
+// 世界の略地図（国をおおよその位置に四角で表す）：[国名, 列, 行, 州, 幅, 高さ]
+const WTILE=[['カナダ',3,1,'nam',2,1],['アメリカ',3,3,'nam',2,1],['メキシコ',3,5,'nam'],['キューバ',5,5,'nam'],
+ ['コロンビア',5,7,'sam'],['ベネズエラ',6,7,'sam'],['ペルー',5,9,'sam'],['ブラジル',6,8,'sam',2,2],['チリ',5,11,'sam'],['アルゼンチン',6,11,'sam'],
+ ['ノルウェー',11,0,'eur'],['スウェーデン',12,0,'eur'],['イギリス',10,1,'eur'],['オランダ',11,2,'eur'],['ドイツ',12,2,'eur'],['ポーランド',13,2,'eur'],['フランス',11,3,'eur'],['スペイン',10,4,'eur'],['イタリア',12,4,'eur'],['ロシア',14,0,'eur',4,1],
+ ['トルコ',14,4,'asi'],['エジプト',13,6,'afr'],['アルジェリア',11,6,'afr'],['コートジボワール',10,8,'afr'],['ガーナ',11,8,'afr'],['ナイジェリア',12,8,'afr'],['エチオピア',14,8,'afr'],['ケニア',14,9,'afr'],['南アフリカ共和国',13,11,'afr'],
+ ['サウジアラビア',15,6,'asi'],['イラン',16,5,'asi'],['インド',17,7,'asi'],['モンゴル',19,2,'asi'],['中国',19,3,'asi',2,2],['韓国',21,3,'asi'],['日本',22,3,'asi'],['タイ',19,7,'asi'],['ベトナム',20,7,'asi'],['フィリピン',21,7,'asi'],['マレーシア',19,9,'asi'],['インドネシア',20,9,'asi',2,1],
+ ['オーストラリア',20,11,'oce',2,2],['ニュージーランド',23,12,'oce']];
+const WFEAT={'カナダ':'国土の多くが冷帯で、英語とフランス語が公用語になっている。','アメリカ':'適地適作による企業的な農業がさかんで、北緯37度より南のサンベルトで先端技術産業が発達した。','メキシコ':'スペイン語が使われ、アメリカとの国境近くに工場が多く進出している。','キューバ':'カリブ海の島国で、さとうきびの栽培が行われてきた。',
+ 'コロンビア':'アンデス山脈の高地でコーヒーの栽培がさかんである。','ベネズエラ':'石油の産出が多く、OPECの加盟国である。','ペルー':'アンデス山脈の高地にインカ帝国の遺跡があり、リャマやアルパカが飼われている。','ブラジル':'ポルトガル語が使われ、アマゾン川の流域に熱帯林が広がる。','チリ':'南北に細長い国土で、銅の産出が多い。','アルゼンチン':'パンパとよばれる草原で、小麦の栽培や牛の放牧がさかんである。',
+ 'ノルウェー':'氷河にけずられたフィヨルドが続く海岸がある。','スウェーデン':'スカンディナビア半島にあり、国土の多くが冷帯である。','イギリス':'産業革命がはじまった国で、首都ロンドンを本初子午線が通る。','オランダ':'国土の多くが低地で、ユーロポートがある。','ドイツ':'ルール工業地域があり、EUの中で工業生産が最も多い。','ポーランド':'東ヨーロッパの国で、EUの加盟国の中では賃金が比較的安く、工場の進出が見られる。','フランス':'EU最大の農業国で、小麦の生産と輸出が多い。','スペイン':'地中海性気候で、オリーブやぶどうの栽培がさかんである。','イタリア':'地中海に突き出た半島の国で、地中海式農業が行われている。','ロシア':'世界で最も面積が広い国で、ウラル山脈より東にシベリアが広がる。',
+ 'トルコ':'ヨーロッパとアジアにまたがる国で、イスラム教徒が多い。','エジプト':'ナイル川の流域で古代文明が栄え、国土の多くが砂漠である。','アルジェリア':'国土の大部分をサハラ砂漠がしめ、石油や天然ガスを産出する。','コートジボワール':'カカオ豆の生産量が世界有数で、モノカルチャー経済の国である。','ガーナ':'ギニア湾に面し、カカオ豆の生産がさかんである。','ナイジェリア':'アフリカで人口が最も多い国で、石油を産出する。','エチオピア':'アフリカの高原の国で、コーヒーの原産地として知られる。','ケニア':'赤道付近の高原で茶や切り花の生産がさかんである。','南アフリカ共和国':'かつてアパルトヘイトとよばれる人種隔離政策が行われていた。',
+ 'サウジアラビア':'イスラム教の聖地メッカがあり、石油の産出が多い。','イラン':'ペルシア湾に面し、石油を産出するイスラム教の国である。','インド':'ヒンドゥー教徒が多く、ベンガルールなどでICT産業が発達している。','モンゴル':'遊牧が行われ、ゲルとよばれる移動式の住居が見られる。','中国':'世界有数の人口をもち、沿海部に経済特区が設けられた。','韓国':'ハングルという文字が使われ、オンドルという床暖房が見られる。','日本':'環太平洋造山帯にふくまれ、地震や火山が多い。','タイ':'仏教徒が多く、米の輸出量が多い。','ベトナム':'メコン川の下流に三角州が広がり、稲作がさかんである。','フィリピン':'東南アジアで唯一キリスト教（カトリック）の信者が多い島国である。','マレーシア':'天然ゴムや油やしのプランテーションが見られる。','インドネシア':'多くの島からなり、イスラム教徒の数が世界で最も多い。',
+ 'オーストラリア':'内陸に乾燥した地域が広がり、鉄鉱石や石炭の産出が多い。','ニュージーランド':'先住民のマオリが暮らし、羊の放牧がさかんである。'};
+const WG_R={asi:['asia'],eur:['europe'],afr:['africa'],nam:['namerica'],sam:['samerica'],oce:['oceania']};
+function wTileFig(marks){ const S=20,G=2,X=8,Y=8; const W=X*2+24*(S+G), H=Y*2+13*(S+G)+16;
+  let b=''; const RN={nam:'北アメリカ州',sam:'南アメリカ州',eur:'ヨーロッパ州',afr:'アフリカ州',asi:'アジア州',oce:'オセアニア州'};
+  // 州ごとのうすい背景（どのあたりかがわかるように）
+  Object.keys(RN).forEach(a=>{ const L=WTILE.filter(t=>t[3]===a&&t[0]!=='トルコ'); const x0=Math.min(...L.map(t=>t[1])),y0=Math.min(...L.map(t=>t[2])),x1=Math.max(...L.map(t=>t[1]+(t[4]||1))),y1=Math.max(...L.map(t=>t[2]+(t[5]||1)));
+    const x=X+x0*(S+G)-5,y=Y+y0*(S+G)-5,w=(x1-x0)*(S+G)+8,h=(y1-y0)*(S+G)+8; b+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="currentColor" fill-opacity=".035" stroke="currentColor" stroke-opacity=".25" stroke-dasharray="4 3"/>`+T(x+4,y+h+11,RN[a],{fs:9.5,a:'start'}); }); WTILE.forEach(([n,c,r,a,w=1,h=1])=>{ const x=X+c*(S+G), y=Y+r*(S+G), ww=w*S+(w-1)*G, hh=h*S+(h-1)*G; const m=marks[n];
+    b+=`<rect x="${x}" y="${y}" width="${ww}" height="${hh}" rx="2" fill="currentColor" fill-opacity="${m?'.32':'.08'}" stroke="currentColor" stroke-width="${m?1.6:.7}"/>`+(m?T(x+ww/2,y+hh/2+4.5,m,{fs:12,b:1}):''); });
+  return SVG(W,H,b); }
+// 世界の農産物・鉱産資源（上位の国が入れかわりにくいもの）
+const BANDW=[['小麦',['中国','インド'],'asi'],['米',['中国','インド'],'asi'],['大豆',['ブラジル','アメリカ'],'sam'],['とうもろこし',['アメリカ','中国'],'nam'],['コーヒー豆',['ブラジル','ベトナム'],'sam'],['カカオ豆',['コートジボワール','ガーナ'],'afr'],['鉄鉱石',['オーストラリア','ブラジル'],'oce'],['石炭',['中国','インド'],'asi'],['天然ゴム',['タイ','インドネシア'],'asi'],['パーム油',['インドネシア','マレーシア'],'asi']];
 function tileMapFig(marks){ const S=22,G=2,X=10,Y=8; const cols=13,rows=14; const W=X*2+cols*(S+G)+S, H=Y*2+rows*(S+G);
   let b=''; TILE.forEach(([n,c,r])=>{ const big=n==='北海道'; const w=big?2*S+G:S, h=big?2*S+G:S; const x=X+c*(S+G), y=Y+r*(S+G); const m=marks[n];
     b+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="currentColor" fill-opacity="${m?'.32':'.08'}" stroke="currentColor" stroke-width="${m?1.6:.7}"/>`+(m?T(x+w/2,y+h/2+4.5,m,{fs:12,b:1}):''); });
   b+=`<line x1="${X}" y1="${Y+12.5*(S+G)}" x2="${X+1.8*(S+G)}" y2="${Y+12.5*(S+G)}" stroke="currentColor" stroke-dasharray="3 2" stroke-width=".7"/>`;
   return SVG(W,H,b); }
+function mkWTileMap(){
+  const regs=Object.keys(WG_R).filter(r=>umAny(WG_R[r])); const reg=regs.length&&!umAny(['world','climate'])?rand(regs):null;
+  const pool=WTILE.filter(t=>WFEAT[t[0]]&&(!reg||t[3]===reg)); if(pool.length<4) return null;
+  const ans=rand(pool); const others=shuffle(WTILE.filter(t=>t[0]!==ans[0]&&(reg?t[3]===reg:Math.abs(t[1]-ans[1])+Math.abs(t[2]-ans[2])<=7))).slice(0,3); if(others.length<3) return null;
+  const four=shuffle([ans,...others]); const marks={}; four.forEach((t,i)=>{ marks[t[0]]=KANA[i]; });
+  const byFeat=Math.random()<0.65;
+  const stem=byFeat?`次の文にあてはまる国を、略地図中のア〜エのうちから一つ選び、その符号を答えなさい。\n${WFEAT[ans[0]]}`:`略地図中のア〜エのうち、${ans[0]}の位置を示しているものを一つ選び、その符号を答えなさい。`;
+  return {type:'exam',fmt:'tmap',stem,box:`<div class="figc">${wTileFig(marks)}<div class="srcnote">国をおおよその位置に四角で表した略地図（この道場で作成。面積や形は表していない）</div></div>`,labels:KANA.slice(0,4),opts:four.map((t,i)=>'略地図中の'+KANA[i]),ans:four.indexOf(ans),
+    expl:`<b>${marks[ans[0]]}</b>（${ans[0]}）。${WFEAT[ans[0]]} ほかの記号は、${four.filter(t=>t!==ans).map(t=>marks[t[0]]+'が'+t[0]).join('、')}。`};
+}
 function mkTileMap(){
-  if(G.subj!=='tg'||!umAny(TG_JALL)) return null;
-  const regs=Object.keys(TG_R).filter(r=>umAny(TG_R[r])); const reg=regs.length&&!umAny(['g47','g48','g49','g50','g51'])?rand(regs):null;
+  if(G.subj==='wg') return mkWTileMap();
+  if(G.subj==='tg'){ if(!umAny(TG_JALL)) return null; } else if(G.subj!=='jg') return null;
+  const RU=regUnits(); const regs=Object.keys(RU).filter(r=>umAny(RU[r])); const whole=G.subj==='tg'?umAny(['g47','g48','g49','g50','g51']):umAny(['chizu','shizen','jinkou','sangyou']); const reg=regs.length&&!whole?rand(regs):null;
   const pool=TILE.filter(t=>PREF_F[t[0]]&&(!reg||t[3]===reg)); if(pool.length<4) return null;
   const ans=rand(pool); const others=shuffle(TILE.filter(t=>t[0]!==ans[0]&&(reg?t[3]===reg:Math.abs(t[1]-ans[1])+Math.abs(t[2]-ans[2])<=5))).slice(0,3); if(others.length<3) return null;
   const four=shuffle([ans,...others]); const marks={}; four.forEach((t,i)=>{ marks[t[0]]=KANA[i]; });
@@ -5297,9 +5334,11 @@ function mkTileMap(){
 }
 // 雨温図と都市
 function mkClimTg(){
-  if(G.subj!=='tg') return null;
-  const W_=['g5','g6','g7','g8','g9','g10','g13'], J_=['g55','g63'].concat(...Object.values(TG_R));
-  const sets=[]; if(umAny(W_)) sets.push('wg'); if(umAny(J_)) sets.push('jg'); if(!sets.length) return null;
+  let sets=[];
+  if(G.subj==='tg'){ const W_=['g5','g6','g7','g8','g9','g10','g13'], J_=['g55','g63'].concat(...Object.values(TG_R)); if(umAny(W_)) sets.push('wg'); if(umAny(J_)) sets.push('jg'); }
+  else if(G.subj==='wg'){ if(umAny(['climate','asia','europe','africa','namerica','samerica','oceania'])) sets.push('wg'); }
+  else if(G.subj==='jg'){ if(umAny(['shizen','kyushu','chushikoku','kinki','chubu','kanto','tohoku','hokkaido'])) sets.push('jg'); }
+  if(!sets.length) return null;
   const C=CLIM[rand(sets)]; const zs=new Set(); const L=shuffle(C.c).filter(c=>{ if(zs.has(c.z)) return false; zs.add(c.z); return true; }); if(L.length<4) return null;
   if(Math.random()<0.5){ // 1つの雨温図に合う都市
     const c=L[0]; const opts=shuffle(L.slice(0,4)).map(x=>x.n);
@@ -5312,9 +5351,20 @@ function mkClimTg(){
 }
 // 帯グラフ（農畜産物の都道府県別の割合・模式）から品目や県を当てる。上位の県は、年による入れかわりが少ないものだけ
 const BANDP=[['りんご',['青森','長野'],'toh'],['ぶどう',['山梨','長野'],'chb'],['もも',['山梨','福島'],'chb'],['さくらんぼ',['山形'],'toh'],['みかん',['和歌山'],'kin'],['レタス',['長野','茨城'],'chb'],['キャベツ',['群馬','愛知'],'kan'],['ピーマン',['茨城','宮崎'],'kyu'],['じゃがいも',['北海道','鹿児島'],'hok'],['米',['新潟','北海道'],'chb'],['肉用牛',['北海道','鹿児島'],'kyu'],['乳用牛',['北海道','栃木'],'hok'],['豚',['鹿児島','宮崎'],'kyu']];
+function mkBandWorld(){
+  const regs=Object.keys(WG_R).filter(r=>umAny(WG_R[r])); const cand=BANDW.filter(x=>!regs.length||regs.length>3||regs.includes(x[2])||x[1].some(c=>WTILE.find(t=>t[0]===c&&regs.includes(t[3])))); const it=rand(cand.length?cand:BANDW);
+  const top=it[1]; const v1=ri(22,40), v2=ri(10,Math.min(20,v1-5)); const rest=100-v1-v2; const byItem=Math.random()<0.5;
+  const cats=byItem?top.concat(['その他']):['X',top[1],'その他'];
+  const fig=`<div class="figc"><div class="tsum-h">${byItem?'ある農産物・鉱産資源':it[0]}の生産量の国別の割合</div>${bandRows([{h:byItem?'？':it[0],p:[v1,v2,rest]}],cats)}<div class="srcnote">特徴をもとに作成した模式的な資料（数値は単純化）</div></div>`;
+  if(byItem){ const ds=shuffle(BANDW.filter(x=>x[1].join()!==top.join())).slice(0,3).map(x=>x[0]); const opts=shuffle([it[0],...ds]);
+    return {type:'exam',fmt:'bandp',stem:'次の帯グラフは、ある農産物または鉱産資源の生産量の国別の割合を示したものである。あてはまるものとして最も適当なものを、次のア〜エのうちから一つ選び、その符号を答えなさい。',box:fig,labels:KANA.slice(0,4),opts,ans:opts.indexOf(it[0]),expl:`<b>${it[0]}</b>。${top.join('・')}が上位をしめるのが特色。`}; }
+  const ds=shuffle(WTILE.map(t=>t[0]).filter(n=>!top.includes(n)&&BANDW.every(b=>b!==it||!b[1].includes(n)))).slice(0,3); const opts=shuffle([top[0],...ds]);
+  return {type:'exam',fmt:'bandp',stem:`次の帯グラフは、${it[0]}の生産量の国別の割合を示したものである。グラフ中のXにあてはまる国として最も適当なものを、次のア〜エのうちから一つ選び、その符号を答えなさい。`,box:fig,labels:KANA.slice(0,4),opts,ans:opts.indexOf(top[0]),expl:`<b>${top[0]}</b>。${WFEAT[top[0]]||''}`};
+}
 function mkBandPref(){
-  if(G.subj!=='tg'||!umAny(['g61','g82','g83','g94','g98','g50','g63'].concat(...Object.values(TG_R)))) return null;
-  const regs=Object.keys(TG_R).filter(r=>umAny(TG_R[r])); const cand=BANDP.filter(x=>!regs.length||regs.length>3||regs.includes(x[2])||x[1].some(p=>TILE.find(t=>t[0]===p&&regs.includes(t[3])))); const it=rand(cand.length?cand:BANDP);
+  if(G.subj==='tg'){ if(!umAny(['g61','g82','g83','g94','g98','g50','g63'].concat(...Object.values(TG_R)))) return null; }
+  else if(G.subj==='jg'){ if(!umAny(['sangyou','kyushu','chushikoku','kinki','chubu','kanto','tohoku','hokkaido'])) return null; } else if(G.subj==='wg') return mkBandWorld(); else return null;
+  const RU=regUnits(); const regs=Object.keys(RU).filter(r=>umAny(RU[r])); const cand=BANDP.filter(x=>!regs.length||regs.length>3||regs.includes(x[2])||x[1].some(p=>TILE.find(t=>t[0]===p&&regs.includes(t[3])))); const it=rand(cand.length?cand:BANDP);
   // 上位の県だけを書き、ほかは「その他」にまとめる（実在しない順位を作らない）
   const top=it[1]; const v1=ri(top.length>1?25:35,top.length>1?45:60), v2=top.length>1?ri(10,Math.min(22,v1-6)):0;
   const names=top.slice(); const vals=[v1,v2].slice(0,names.length); const rest=Math.max(0,100-vals.reduce((a,b)=>a+b,0));
@@ -6698,12 +6748,12 @@ function mkJiki(){
   }
   return null;
 }
-const FMTS={order:['年代の並び替え',mkOrder],nen:['年表の穴埋め',mkNenpyo],jiki:['年表の時期',mkJiki],cause:['原因と結果',mkCause],combo:['語句の組み合わせ',mkCombo],tf:['文X・Yの正誤',mkTF],wrong:['誤っている文を選ぶ',mkWrong],jisa:['時差の計算',mkJisa],scale:['地形図の縮尺',mkScale],density:['人口密度の計算',mkDensity],dhondt:['ドント式の議席配分',mkDhondt],fx:['円高・円安の計算',mkFx],pyr:['人口ピラミッド',mkPyramid],ds:['需要・供給曲線',mkDS],biz:['景気変動の図',mkBiz],sanken:['三権分立の図',mkSanken],stab:['統計表の読み取り',mkStatTab],trend:['グラフの読み取り',mkTrend],sr:['資料の読み取り（統計・条文・史料・表）',mkSr],hidden:['条件から当てる',mkHidden],topo:['地形図の読み取り',mkTopo],tarea:['地形図の面積',mkTopoArea],anti:['対蹠点',mkAnti],sign:['直接請求の署名数',mkSign],climm:['雨温図と都市',mkClimTg],tmap:['略地図（白地図）から選ぶ',mkTileMap],bandp:['帯グラフから品目・県',mkBandPref]};
-const ONLY={climm:'tg',tmap:'tg',bandp:'tg',nen:'tk',jiki:'tk',jisa:'wg',scale:'jg',density:'jg',dhondt:'ko',fx:'ko',pyr:'jg',ds:'ko',biz:'ko',order:'tk',cause:'tk',sanken:'ko',topo:'jg',tarea:'jg',anti:'wg',sign:'ko'};
+const FMTS={order:['年代の並び替え',mkOrder],nen:['年表の穴埋め',mkNenpyo],jiki:['年表の時期',mkJiki],cause:['原因と結果',mkCause],combo:['語句の組み合わせ',mkCombo],tf:['文X・Yの正誤',mkTF],wrong:['誤っている文を選ぶ',mkWrong],jisa:['時差の計算',mkJisa],scale:['地形図の縮尺',mkScale],density:['人口密度の計算',mkDensity],dhondt:['ドント式の議席配分',mkDhondt],fx:['円高・円安の計算',mkFx],pyr:['人口ピラミッド',mkPyramid],ds:['需要・供給曲線',mkDS],biz:['景気変動の図',mkBiz],sanken:['三権分立の図',mkSanken],stab:['統計表の読み取り',mkStatTab],trend:['グラフの読み取り',mkTrend],sr:['資料の読み取り（統計・条文・史料・表）',mkSr],hidden:['条件から当てる',mkHidden],topo:['地形図の読み取り',mkTopo],tarea:['地形図の面積',mkTopoArea],anti:['対蹠点',mkAnti],sign:['直接請求の署名数',mkSign],climm:['雨温図と都市',mkClimTg],tmap:['略地図（白地図）から選ぶ',mkTileMap],bandp:['帯グラフから品目・県や国',mkBandPref]};
+const ONLY={climm:['tg','jg','wg'],tmap:['tg','jg','wg'],bandp:['tg','jg','wg'],nen:'tk',jiki:'tk',jisa:'wg',scale:'jg',density:'jg',dhondt:'ko',fx:'ko',pyr:'jg',ds:'ko',biz:'ko',order:'tk',cause:'tk',sanken:'ko',topo:'jg',tarea:'jg',anti:'wg',sign:'ko'};
 const KNOW=['order','cause','nen','jiki','combo','tf','wrong'];
 // 定期テスト（地理）でも、地理の計算・資料の形式（時差・縮尺・人口密度・地形図・人口ピラミッドなど）を出す（定期テスト対策ワークでもよく出るため）
 const TG_GEO=['jisa','scale','density','pyr','topo','tarea','anti','climm','tmap','bandp'];
-const fmtsFor=()=>Object.keys(FMTS).filter(k=>(!ONLY[k]||ONLY[k]===G.subj||(G.subj==='tc'&&ONLY[k]==='ko')||(G.subj==='tg'&&TG_GEO.includes(k)))&&(k!=='stab'||STAB[G.subj])&&(k!=='sr'||GSR[G.subj])&&(k!=='trend'||TREND[G.subj])&&(!isT()||KNOW.includes(k)||k==='sr'||(G.subj==='tc'&&k!=='order'&&k!=='cause')||(G.subj==='tg'&&TG_GEO.includes(k))));
+const fmtsFor=()=>Object.keys(FMTS).filter(k=>(!ONLY[k]||[].concat(ONLY[k]).includes(G.subj)||(G.subj==='tc'&&ONLY[k]==='ko')||(G.subj==='tg'&&TG_GEO.includes(k)))&&(k!=='stab'||STAB[G.subj])&&(k!=='sr'||GSR[G.subj])&&(k!=='trend'||TREND[G.subj])&&(!isT()||KNOW.includes(k)||k==='sr'||(G.subj==='tc'&&k!=='order'&&k!=='cause')||(G.subj==='tg'&&TG_GEO.includes(k))));
 function mkExam(fmt){
   const list=fmt==='rand'?shuffle(fmtsFor()):fmt==='srand'?shuffle(fmtsFor().filter(k=>!KNOW.includes(k))):[fmt];
   for(const f of list){ for(let t=0;t<3;t++){ const q=FMTS[f][1](); if(q){ q.fname=FMTS[f][0]; return q; } } }
