@@ -5377,6 +5377,67 @@ function mkBandPref(){
   const ds=shuffle(TILE.map(t=>t[0]).filter(n=>!names.includes(n)&&BANDP.every(b=>!b[1].includes(n)))).slice(0,3); const opts=shuffle([top[0],...ds]).map(PREF_NM);
   return {type:'exam',fmt:'bandp',stem:`次の帯グラフは、${it[0]}の生産量（または飼育頭数）の都道府県別の割合を示したものである。グラフ中のXにあてはまる都道府県として最も適当なものを、次のア〜エのうちから一つ選び、その符号を答えなさい。`,box:fig,labels:KANA.slice(0,4),opts,ans:opts.indexOf(PREF_NM(top[0])),expl:`<b>${PREF_NM(top[0])}</b>。${PREF_F[top[0]]||''}`};
 }
+
+// ---- 定期テスト（歴史）：歴史の略地図（できごとの場所を、都道府県の略地図から選ぶ） ----
+const HPLACE=[['三内丸山遺跡がある。縄文時代の大きな集落のあと。','青森','古代'],['吉野ヶ里遺跡がある。弥生時代の環濠集落のあと。','佐賀','古代'],['登呂遺跡がある。弥生時代の水田のあとが見つかった。','静岡','古代'],['岩宿遺跡がある。日本に旧石器時代があったことがわかった。','群馬','古代'],
+ ['平城京が置かれ、東大寺の大仏がつくられた。','奈良','古代'],['大宰府が置かれ、外交や九州の政治にあたった。','福岡','古代'],['平安京が置かれ、のちに西陣織などの伝統工業が栄えた。','京都','古代'],
+ ['奥州藤原氏が拠点とし、中尊寺金色堂が建てられた。','岩手','中世'],['源頼朝が幕府を開き、武士の政権の中心となった。','神奈川','中世'],['壇ノ浦の戦いで平氏がほろんだ地がある。','山口','中世'],['元軍が上陸し、防塁（石塁）が築かれた博多湾がある。','福岡','中世'],
+ ['日明貿易などで栄えた自治都市・堺がある。','大阪','中世'],['琉球王国の都・首里があり、中継貿易で栄えた。','沖縄','中世'],['ポルトガル人が漂着し、鉄砲が伝わった種子島がある。','鹿児島','近世'],['織田信長が安土城を築き、楽市・楽座を行った。','滋賀','近世'],
+ ['徳川家康が率いる東軍が勝利した関ヶ原の戦いの地がある。','岐阜','近世'],['石見銀山があり、戦国時代から銀が大量に産出された。','島根','近世'],['鎖国のもとで、出島でオランダとの貿易が行われた。','長崎','近世'],['朝鮮との交流の窓口となった対馬藩がある。','長崎','近世'],['蝦夷地との交易の窓口となった松前藩がある。','北海道','近世'],
+ ['日米和親条約で下田が開港された。','静岡','近代'],['日米修好通商条約で開かれた港の一つ、横浜がある。','神奈川','近代'],['官営の富岡製糸場がつくられた。','群馬','近代'],['日清戦争の賠償金をもとに、官営の八幡製鉄所がつくられた。','福岡','近代'],['足尾銅山の鉱毒事件がおき、田中正造が解決をうったえた。','栃木','近代'],['西南戦争で西郷隆盛らが政府軍と戦った。','鹿児島','近代'],
+ ['1945年8月6日に原子爆弾が投下された。','広島','現代'],['1945年8月9日に原子爆弾が投下された。','長崎','現代'],['太平洋戦争末期に地上戦が行われ、1972年に日本に復帰した。','沖縄','現代'],['四大公害病の一つ、水俣病が発生した。','熊本','現代'],['四大公害病の一つ、イタイイタイ病が発生した。','富山','現代']];
+function mkHMap(){
+  if(G.subj!=='tk') return null; const d=D();
+  const eras=new Set(d.units.filter(u=>um(u.key)).map(u=>((d.chapters||[]).find(c=>c.key===u.ch)||{}).name||'').map(n=>(n.match(/古代|中世|近世|近代|現代/)||[''])[0]).filter(Boolean));
+  const pool=HPLACE.filter(h=>!eras.size||eras.has(h[2])); if(!pool.length) return null;
+  const h=rand(pool); const ansT=TILE.find(t=>t[0]===h[1]); const others=shuffle(TILE.filter(t=>t[0]!==h[1]&&HPLACE.some(x=>x[1]===t[0])&&Math.abs(t[1]-ansT[1])+Math.abs(t[2]-ansT[2])<=6)).slice(0,3);
+  if(others.length<3) return null; const four=shuffle([ansT,...others]); const marks={}; four.forEach((t,i)=>{ marks[t[0]]=KANA[i]; });
+  return {type:'exam',fmt:'hmap',stem:`次の文にあてはまる場所を、略地図中のア〜エのうちから一つ選び、その符号を答えなさい。\n${h[0]}`,box:`<div class="figc">${tileMapFig(marks)}<div class="srcnote">都道府県をおおよその位置に四角で表した略地図（この道場で作成）</div></div>`,labels:KANA.slice(0,4),opts:four.map((t,i)=>'略地図中の'+KANA[i]),ans:four.indexOf(ansT),
+    expl:`<b>${marks[h[1]]}</b>（現在の${PREF_NM(h[1])}）。${h[0]}`};
+}
+// ---- 有権者の割合のグラフ（歴史・公民）：全人口にしめる有権者の割合（おおよその値） ----
+const YUKEN=[['1890',1.1],['1920',5.5],['1928',20],['1946',48],['2016',84]];
+const YUKEN_WHY=[[0,1,'選挙権を得るための納税額の条件が引き下げられた。'],[1,2,'納税額による制限がなくなり、満25歳以上のすべての男子に選挙権が与えられた。'],[2,3,'女性にも選挙権が認められ、満20歳以上の男女が選挙権をもった。'],[3,4,'選挙権年齢が満18歳以上に引き下げられ、高齢者の割合も高まった。']];
+function mkYuken(){
+  if(G.subj!=='tk'&&G.subj!=='tc'&&G.subj!=='ko') return null;
+  if(G.subj==='tk'){ const d=D(); const ok=d.units.some(u=>um(u.key)&&/近代|現代/.test(((d.chapters||[]).find(c=>c.key===u.ch)||{}).name||'')); if(!ok) return null; }
+  const fig=kChart({x:YUKEN.map(y=>y[0]+'年'),s:[{n:'有権者の割合',v:YUKEN.map(y=>y[1])}],unit:'%'},true);
+  const [a,b,why]=rand(G.subj==='tk'?YUKEN_WHY.slice(0,3):YUKEN_WHY);
+  const opts=shuffle(YUKEN_WHY.map(x=>x[2]));
+  return {type:'exam',fmt:'yuken',stem:`次のグラフは、衆議院議員選挙の有権者が全人口にしめる割合の移り変わりを示したものである。${YUKEN[a][0]}年から${YUKEN[b][0]}年にかけて割合が大きく増えた主な理由として最も適当なものを、次のア〜エのうちから一つ選び、その符号を答えなさい。`,
+    box:`<div class="figc">${fig}<div class="srcnote">選挙が行われた年の、全人口にしめる有権者の割合（おおよその値）</div></div>`,labels:KANA.slice(0,4),opts,ans:opts.indexOf(why),
+    expl:`<b>${why}</b> 1890年は直接国税15円以上を納める満25歳以上の男子（1.1%）、1928年は普通選挙法による初めての選挙（約20%）、1946年は女性が初めて投票した選挙（約48%）、2016年は18歳選挙権による初めての国政選挙の年（約84%）。`};
+}
+// ---- 公民：流れ図の空欄（法律ができるまで・三審制・経済の循環） ----
+function flowFig(boxes,arrows,blank){ const W=Math.max(360,boxes.length*130), bw=Math.min(112,(W-20)/boxes.length-18), y=30, h=46; let s='';
+  boxes.forEach((t,i)=>{ const x=10+i*(W-20)/boxes.length; const L=txWrap([t],12,bw-8,''); s+=`<rect x="${x}" y="${y}" width="${bw}" height="${h}" rx="6" fill="currentColor" fill-opacity="${i===blank?'.02':'.08'}" stroke="currentColor" stroke-dasharray="${i===blank?'4 3':''}"/>`;
+    (i===blank?['（　X　）']:L).forEach((l,k,A)=>{ s+=T(x+bw/2,y+h/2+5-(A.length-1)*7+k*14,l,{fs:12,b:i===blank?1:0}); });
+    if(i<boxes.length-1){ const x2=x+bw, x3=10+(i+1)*(W-20)/boxes.length; s+=`<line x1="${x2+2}" y1="${y+h/2}" x2="${x3-4}" y2="${y+h/2}" stroke="currentColor" stroke-width="1.6" marker-end="url(#fa)"/>`+(arrows&&arrows[i]?T((x2+x3)/2,y-6,arrows[i],{fs:10.5}):''); } });
+  return SVG(W,y+h+14,`<defs><marker id="fa" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="currentColor"/></marker></defs>`+s); }
+const FLOWS=[
+ {t:'法律ができるまで（衆議院から先に審議する場合）',b:['法律案の提出','衆議院の委員会','衆議院の本会議','参議院の委員会','参議院の本会議','天皇が公布'],ar:null,ask:[1,2,4],dist:['公聴会','内閣総理大臣の指名','最高裁判所','両院協議会','閣議','国民投票'],note:'法律案は、委員会で審査されたあと本会議で議決され、もう一方の議院でも同じように審議される。両院で可決されると法律となり、天皇が公布する。'},
+ {t:'刑事裁判の三審制（第一審が地方裁判所の場合）',b:['地方裁判所','高等裁判所','最高裁判所'],ar:['控訴','上告'],ask:[1,2],dist:['家庭裁判所','簡易裁判所','弾劾裁判所','検察審査会'],note:'第一審の判決に不服なときは上級の裁判所に控訴し、さらに上告できる。最高裁判所は「憲法の番人」とよばれる。'},
+];
+function mkFlow(){
+  if(G.subj!=='tc'&&G.subj!=='ko') return null;
+  const F=rand(FLOWS); const bl=rand(F.ask); const ans=F.b[bl]; const opts=shuffle([ans,...shuffle(F.dist.filter(x=>x!==ans)).slice(0,3)]);
+  return {type:'exam',fmt:'flow',stem:`次の図は、${F.t}を示したものである。図中のXにあてはまるものとして最も適当なものを、次のア〜エのうちから一つ選び、その符号を答えなさい。`,box:`<div class="figc">${flowFig(F.b,F.ar,bl)}</div>`,labels:KANA.slice(0,4),opts,ans:opts.indexOf(ans),expl:`<b>${ans}</b>。${F.note}`};
+}
+// ---- 公民：一票の格差（模式的な選挙区の表から計算） ----
+function mkKakusa(){
+  if(G.subj!=='tc'&&G.subj!=='ko') return null;
+  for(let t=0;t<50;t++){ const base=rand([20,25,30,40]); const mul=[1,rand([1.5,2,2.5,3]),rand([1.2,1.4,1.6,1.8,2.2]),rand([1.3,1.7,2.4])]; const V=shuffle(mul.map(m=>Math.round(base*m)));
+    if(new Set(V).size<4) continue; const mx=Math.max(...V), mn=Math.min(...V); const r=mx/mn; if(Math.abs(r*10-Math.round(r*10))>1e-9) continue;
+    const L=['A','B','C','D']; const tbl=`<table class="xnen stbl tsumt"><thead><tr><th>選挙区</th>${L.map(l=>`<th>${l}</th>`).join('')}</tr></thead><tbody><tr><th>有権者数（万人）</th>${V.map(v=>`<td>${v}</td>`).join('')}</tr><tr><th>議員定数</th>${V.map(()=>'<td>1</td>').join('')}</tr></tbody></table>`;
+    const kind=Math.random()<0.5;
+    if(kind){ const ans=L[V.indexOf(mx)]; const opts=L.slice();
+      return {type:'exam',fmt:'kakusa',stem:'次の表は、ある国の議員定数1人の選挙区A〜Dの有権者数を示したもの（模式）である。一票の価値が最も低い（軽い）選挙区として最も適当なものを、次のア〜エのうちから一つ選び、その符号を答えなさい。',box:`<div class="figc">${tbl}<div class="srcnote">説明のために作成した例</div></div>`,labels:KANA.slice(0,4),opts:opts.map(x=>'選挙区'+x),ans:opts.indexOf(ans),
+        expl:`<b>選挙区${ans}</b>。定数1人に対して有権者が最も多い（${mx}万人）選挙区ほど、一人の票が議員を選ぶ力（一票の価値）は小さくなる。この差を「一票の格差」といい、法の下の平等に反しないかが争われてきた。`}; }
+    const ans=nf(r,1)+'倍'; const cand=new Set([ans]); [r+0.5,r-0.5,r*2,r+1,(mx-mn)/mn].forEach(v=>{ if(cand.size<4&&v>1) cand.add(nf(Math.round(v*10)/10,1)+'倍'); }); const opts=shuffle([...cand]).slice(0,4); if(!opts.includes(ans)) continue;
+    return {type:'exam',fmt:'kakusa',stem:'次の表は、ある国の議員定数1人の選挙区A〜Dの有権者数を示したもの（模式）である。この表で、一票の格差（有権者数が最も多い選挙区と最も少ない選挙区の比）は何倍か。最も適当なものを、次のア〜エのうちから一つ選び、その符号を答えなさい。',box:`<div class="figc">${tbl}<div class="srcnote">説明のために作成した例</div></div>`,labels:KANA.slice(0,4),opts,ans:opts.indexOf(ans),
+      expl:`${mx}÷${mn}＝<b>${ans}</b>。有権者数が最も多い選挙区の一票の価値は、最も少ない選挙区の約${nf(r,1)}分の1になる。`}; }
+  return null;
+}
 // ---- 対蹠点（世界地理） ----
 function mkAnti(){
   if(!geoOk('wg',['g4'])) return null;
@@ -6748,12 +6809,12 @@ function mkJiki(){
   }
   return null;
 }
-const FMTS={order:['年代の並び替え',mkOrder],nen:['年表の穴埋め',mkNenpyo],jiki:['年表の時期',mkJiki],cause:['原因と結果',mkCause],combo:['語句の組み合わせ',mkCombo],tf:['文X・Yの正誤',mkTF],wrong:['誤っている文を選ぶ',mkWrong],jisa:['時差の計算',mkJisa],scale:['地形図の縮尺',mkScale],density:['人口密度の計算',mkDensity],dhondt:['ドント式の議席配分',mkDhondt],fx:['円高・円安の計算',mkFx],pyr:['人口ピラミッド',mkPyramid],ds:['需要・供給曲線',mkDS],biz:['景気変動の図',mkBiz],sanken:['三権分立の図',mkSanken],stab:['統計表の読み取り',mkStatTab],trend:['グラフの読み取り',mkTrend],sr:['資料の読み取り（統計・条文・史料・表）',mkSr],hidden:['条件から当てる',mkHidden],topo:['地形図の読み取り',mkTopo],tarea:['地形図の面積',mkTopoArea],anti:['対蹠点',mkAnti],sign:['直接請求の署名数',mkSign],climm:['雨温図と都市',mkClimTg],tmap:['略地図（白地図）から選ぶ',mkTileMap],bandp:['帯グラフから品目・県や国',mkBandPref]};
-const ONLY={climm:['tg','jg','wg'],tmap:['tg','jg','wg'],bandp:['tg','jg','wg'],nen:'tk',jiki:'tk',jisa:'wg',scale:'jg',density:'jg',dhondt:'ko',fx:'ko',pyr:'jg',ds:'ko',biz:'ko',order:'tk',cause:'tk',sanken:'ko',topo:'jg',tarea:'jg',anti:'wg',sign:'ko'};
+const FMTS={order:['年代の並び替え',mkOrder],nen:['年表の穴埋め',mkNenpyo],jiki:['年表の時期',mkJiki],cause:['原因と結果',mkCause],combo:['語句の組み合わせ',mkCombo],tf:['文X・Yの正誤',mkTF],wrong:['誤っている文を選ぶ',mkWrong],jisa:['時差の計算',mkJisa],scale:['地形図の縮尺',mkScale],density:['人口密度の計算',mkDensity],dhondt:['ドント式の議席配分',mkDhondt],fx:['円高・円安の計算',mkFx],pyr:['人口ピラミッド',mkPyramid],ds:['需要・供給曲線',mkDS],biz:['景気変動の図',mkBiz],sanken:['三権分立の図',mkSanken],stab:['統計表の読み取り',mkStatTab],trend:['グラフの読み取り',mkTrend],sr:['資料の読み取り（統計・条文・史料・表）',mkSr],hidden:['条件から当てる',mkHidden],topo:['地形図の読み取り',mkTopo],tarea:['地形図の面積',mkTopoArea],anti:['対蹠点',mkAnti],sign:['直接請求の署名数',mkSign],climm:['雨温図と都市',mkClimTg],hmap:['歴史の略地図',mkHMap],yuken:['有権者の割合のグラフ',mkYuken],flow:['流れ図の空欄',mkFlow],kakusa:['一票の格差',mkKakusa],tmap:['略地図（白地図）から選ぶ',mkTileMap],bandp:['帯グラフから品目・県や国',mkBandPref]};
+const ONLY={hmap:'tk',yuken:['tk','tc','ko'],flow:['tc','ko'],kakusa:['tc','ko'],climm:['tg','jg','wg'],tmap:['tg','jg','wg'],bandp:['tg','jg','wg'],nen:'tk',jiki:'tk',jisa:'wg',scale:'jg',density:'jg',dhondt:'ko',fx:'ko',pyr:'jg',ds:'ko',biz:'ko',order:'tk',cause:'tk',sanken:'ko',topo:'jg',tarea:'jg',anti:'wg',sign:'ko'};
 const KNOW=['order','cause','nen','jiki','combo','tf','wrong'];
 // 定期テスト（地理）でも、地理の計算・資料の形式（時差・縮尺・人口密度・地形図・人口ピラミッドなど）を出す（定期テスト対策ワークでもよく出るため）
 const TG_GEO=['jisa','scale','density','pyr','topo','tarea','anti','climm','tmap','bandp'];
-const fmtsFor=()=>Object.keys(FMTS).filter(k=>(!ONLY[k]||[].concat(ONLY[k]).includes(G.subj)||(G.subj==='tc'&&ONLY[k]==='ko')||(G.subj==='tg'&&TG_GEO.includes(k)))&&(k!=='stab'||STAB[G.subj])&&(k!=='sr'||GSR[G.subj])&&(k!=='trend'||TREND[G.subj])&&(!isT()||KNOW.includes(k)||k==='sr'||(G.subj==='tc'&&k!=='order'&&k!=='cause')||(G.subj==='tg'&&TG_GEO.includes(k))));
+const fmtsFor=()=>Object.keys(FMTS).filter(k=>(!ONLY[k]||[].concat(ONLY[k]).includes(G.subj)||(G.subj==='tc'&&ONLY[k]==='ko')||(G.subj==='tg'&&TG_GEO.includes(k)))&&(k!=='stab'||STAB[G.subj])&&(k!=='sr'||GSR[G.subj])&&(k!=='trend'||TREND[G.subj])&&(!isT()||KNOW.includes(k)||k==='sr'||(G.subj==='tc'&&k!=='order'&&k!=='cause')||(G.subj==='tg'&&TG_GEO.includes(k))||(G.subj==='tk'&&['hmap','yuken'].includes(k))));
 function mkExam(fmt){
   const list=fmt==='rand'?shuffle(fmtsFor()):fmt==='srand'?shuffle(fmtsFor().filter(k=>!KNOW.includes(k))):[fmt];
   for(const f of list){ for(let t=0;t<3;t++){ const q=FMTS[f][1](); if(q){ q.fname=FMTS[f][0]; return q; } } }
