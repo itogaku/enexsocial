@@ -6395,6 +6395,12 @@ function kFig(f){
   if(f.tz) return `<div class="k-fig">${cap(f.t)}${tzFig(f.tz)}${src}</div>`;
   if(f.line||f.bar) return `<div class="k-fig">${cap(f.t)}${kChart(f.line||f.bar,!!f.bar)}${src}</div>`;
   if(f.band) return `<div class="k-fig">${cap(f.t)}${bandRows(f.band.rows,f.band.cats)}${src}</div>`;
+  // 略地図（日本：都道府県の四角、世界：国の四角）。marks は {"長崎":"ア",…}
+  if(f.map) return `<div class="k-fig">${cap(f.t)}${tileMapFig(f.map)}<div class="srcnote">${esc(f.src||'都道府県をおおよその位置に四角で表した略地図')}</div></div>`;
+  if(f.wmap) return `<div class="k-fig">${cap(f.t)}${wTileFig(f.wmap)}<div class="srcnote">${esc(f.src||'国をおおよその位置に四角で表した略地図（面積は正しくない）')}</div></div>`;
+  // 流れ図。flow は {"b":["箱",…],"ar":["矢印の語",…],"x":空欄にする箱の番号}
+  if(f.flow) return `<div class="k-fig">${cap(f.t)}${flowFig(f.flow.b,f.flow.ar,f.flow.x==null?-1:f.flow.x)}${src}</div>`;
+  if(f.circ) return `<div class="k-fig">${cap(f.t)}${circFig(f.circ)}${src}</div>`;
   return '';
 }
 function kOpts(o){ if(o&&o.every(x=>/^[ア-ンA-Z]$/.test(String(x).trim()))) return ''; // 表の記号から選ぶ問題は、選択肢を並べない
