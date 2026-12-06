@@ -6386,6 +6386,8 @@ function tzFig(z){
 }
 function kFig(f){
   if(!f) return '';
+  // {"box":{"t":…,"box":[…]}} のように一段包まれた形も受けつける
+  for(const k of ['box','tbl','band','line','bar','clim']){ const v=f[k]; if(v&&typeof v==='object'&&!Array.isArray(v)&&v[k]!==undefined){ f=Object.assign({},v,{src:v.src||f.src}); break; } }
   const cap=(t,src)=>`${t?`<div class="tsum-h">${esc(t)}</div>`:''}`;
   const src=f.src?`<div class="srcnote">${esc(f.src)}</div>`:'';
   if(f.tbl){ const t=f.tbl; return `<div class="k-fig">${cap(t.t)}<table class="xnen stbl tsumt"><thead><tr>${t.h.map(x=>`<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${t.r.map(r=>`<tr>${r.map((c,i)=>i?`<td>${esc(c)}</td>`:`<th>${esc(c)}</th>`).join('')}</tr>`).join('')}</tbody></table>${t.src?`<div class="srcnote">${esc(t.src)}</div>`:''}</div>`; }
